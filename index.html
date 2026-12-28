@@ -21,6 +21,8 @@ h1,h2,.num{font-family:"Barlow Semi Condensed",Barlow,system-ui,sans-serif;font-
 h2{font-size:24px}p{margin:0}
 .wrap{max-width:1240px;margin:0 auto;--g:max(16px,3vw);padding-inline:var(--g)}
 button,input,select{font:inherit;color:inherit}label input,label select{color:var(--ink)}
+/* iPhone Safari draws time boxes wider than their column unless its own style is off */
+input[type=time]{-webkit-appearance:none;appearance:none;display:flex;align-items:center;justify-content:center;min-width:0;max-width:100%;margin:0;padding:0 4px!important;text-align:center}input[type=time]::-webkit-date-and-time-value{margin:0;text-align:center}
 button{cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 16px;font-weight:600}
 button:disabled{opacity:.5;cursor:default}
 .go{background:var(--red);border-color:var(--red);color:#fff}
@@ -126,7 +128,7 @@ body.picking main{padding-bottom:300px}
 .bx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.job .bk{margin-top:8px}.job .err{margin-top:8px;font-size:14px}
 .cut{margin-top:8px}.jt small{display:block;font-size:15px;font-weight:600}
 .acts{display:flex;gap:10px;margin-top:14px}.acts button{flex:1}
-.mh{display:flex;align-items:center;gap:12px;min-height:44px}#mb{width:44px;padding:0;font-size:22px;line-height:1}.mw{padding:20px;display:grid;gap:14px}#jobs{display:grid;gap:10px}#ms:empty{display:none}.f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.f2 button{padding:0 6px}.mw .nm{font-size:20px!important}@media(max-width:480px){.mw{padding:14px}.mw .job>div{padding:12px}.mw .bx,.mw .f3{gap:8px}.mw input[type=time]{padding:0 6px}}.pc{background:var(--c);color:var(--t);border-radius:12px;padding:12px 16px}.pc h2{font-size:22px;overflow-wrap:anywhere}
+.mh{display:flex;align-items:center;gap:12px;min-height:44px}#mb{width:44px;padding:0;font-size:22px;line-height:1}.mw{padding:20px;display:grid;gap:14px}#jobs{display:grid;gap:10px}#ms:empty{display:none}.f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.f2 button{padding:0 6px}.mw .nm{font-size:20px!important}@media(max-width:480px){.mw{padding:14px}.mw .job>div{padding:12px}.mw .bx,.mw .f3{gap:8px}}.pc{background:var(--c);color:var(--t);border-radius:12px;padding:12px 16px}.pc h2{font-size:22px;overflow-wrap:anywhere}
 #newp{width:100%;min-height:52px;border:2px dashed var(--soft)}
 .jt{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin-top:4px;font-weight:500}
 .jt .num{font-size:24px;flex:none;white-space:nowrap}
