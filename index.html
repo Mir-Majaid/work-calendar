@@ -29,7 +29,7 @@ label{font-size:14px;color:var(--soft);display:block}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .c0{--c:light-dark(#1d4ed0,#3f6df0);--t:#fff}.c1{--c:#ffbe2e;--t:#2a1c00}.c2{--c:#0f766e;--t:#fff}.c3{--c:#7c3aed;--t:#fff}.c4{--c:#fb8a3c;--t:#2a1000}.c5{--c:#cf2374;--t:#fff}.c6{--c:#7a4a2b;--t:#fff}.c7{--c:#475569;--t:#fff}
 /* the red bar is outside the scroller, so it can never slide under the app's own bar */
-html,body{height:100%}body{display:flex;flex-direction:column;overflow:hidden}header{flex:none}#sc{flex:1;min-height:0;overflow:hidden auto;overscroll-behavior:contain}
+html{-webkit-tap-highlight-color:transparent}html,body{height:100%}body{display:flex;flex-direction:column;overflow:hidden}header{flex:none}#sc{flex:1;min-height:0;overflow:hidden auto;overscroll-behavior:contain}
 [hidden]{display:none!important}
 header{touch-action:pinch-zoom}#sc{touch-action:pan-y pinch-zoom}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -88,7 +88,7 @@ body.picking main{padding-bottom:300px}
 .day.today .num{background:var(--red);color:#fff;border-radius:6px;padding:2px 6px;align-self:flex-start}
 .chip{background:var(--c);color:var(--t);border-radius:5px;padding:2px 5px;font-size:14px;line-height:1.25;font-weight:600}
 .chip b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pay{margin-top:auto;font-size:13px;color:var(--soft)}
+.pay{margin-top:auto;font-size:13px;color:var(--soft);transition:opacity .2s}.pay.wt{opacity:0}
 @media(max-width:640px){.day{padding:4px 2px}.day .num{padding-left:3px}.chip{padding:3px 2px;text-align:center;font-size:13px}.chip b,.chip i,.pay i{display:none}.pay{text-align:center}}
 .pay i{font-style:normal}
 .chip i{font-style:normal}
@@ -251,25 +251,33 @@ let all=false;
 const isDone=(id,s)=>{const[y,m,d]=id.slice(0,10).split('-').map(Number);return Date.now()>=+new Date(y,m-1,d+(s.to<=s.from?1:0),+s.to.slice(0,2),+s.to.slice(3))};
 const counts=(id,s)=>all||isDone(id,s);
 function gridHTML(seen){const days=monthDays(),today=key(new Date());
-  const cells=days.map(d=>{const k=key(d);let pay=0,has=0;
+  const cells=days.map(d=>{const k=key(d);let pay=0,has=0,later=0;
     const ch=shown().map(j=>{const id=k+'_'+j.id,s=shifts.get(id);if(!s)return'';const on=counts(id,s);
-      const x=paid(s.from,s.to,brkOf(s)),r=rateOf(s);seen?.(j.id);if(on&&r!==null){pay+=x*r;has=1}
+      const x=paid(s.from,s.to,brkOf(s)),r=rateOf(s);seen?.(j.id);if(r!==null){if(on){pay+=x*r;has=1}else later+=x*r}
       return`<span class="chip c${j.color}${isDone(id,s)?'':' nx'}"><b>${esc(j.short)}</b>${range(s)}</span>`}).join('');
-    return`<button class="day${d.getDay()?'':' s'}${k===today?' today':''}" data-date="${k}" ${picking?`aria-pressed="${sel.has(k)}"`:''} aria-label="${d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}, ${picking?(ch?'has shifts':'no shifts'):ch?'edit shifts':'add a shift'}" ${ready?'':'disabled'}><span class="num">${d.getDate()}</span>${ch}${has?`<span class="pay"><i>NT$</i>${money(pay).slice(3)}</span>`:''}</button>`});
+    return`<button class="day${d.getDay()?'':' s'}${k===today?' today':''}" data-date="${k}" ${picking?`aria-pressed="${sel.has(k)}"`:''} aria-label="${d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}, ${picking?(ch?'has shifts':'no shifts'):ch?'edit shifts':'add a shift'}" ${ready?'':'disabled'}><span class="num">${d.getDate()}</span>${ch}${has||later?`<span class="pay${has?'':' wt'}"${has?'':' aria-hidden="true"'}><i>NT$</i>${money(has?pay:later).slice(3)}</span>`:''}</button>`});
   const off='<div class="day off"></div>',lead=days[0].getDay(),tail=(7-(lead+days.length)%7)%7;
   return off.repeat(lead)+cells.join('')+off.repeat(tail);}
 
+/* same month: touch only the days that changed, so nothing blinks */
+function paint(grid,html){const t=document.createElement('template');t.innerHTML=html;const a=[...grid.children],b=[...t.content.children],D=x=>x.map(e=>e.dataset.date||'').join();
+  if(D(a)!==D(b)){grid.innerHTML=html;return}
+  const same=(o,n)=>{for(const k of[...o.attributes])if(!n.hasAttribute(k.name))o.removeAttribute(k.name);for(const k of n.attributes)if(o.getAttribute(k.name)!==k.value)o.setAttribute(k.name,k.value)};
+  a.forEach((o,i)=>{const n=b[i];if(o.isEqualNode(n))return;same(o,n);
+    if(o.children.length!==n.children.length){o.innerHTML=n.innerHTML;return}
+    [...o.children].forEach((c,j)=>{const m=n.children[j];same(c,m);if(c.innerHTML!==m.innerHTML)c.innerHTML=m.innerHTML})})}
+const put1=(el,html)=>{if(el._h!==html){el._h=html;el.innerHTML=html}};
 /* everything that belongs to one month, for the shown page or the one sliding in */
 function fill(root){const Q=id=>root.querySelector('#'+id);
   const tot={};let sum=0,h=0,n=0,miss=0,inMonth=0,fees=0,wait=0;const inM=new Set();JOBS.forEach(j=>tot[j.id]={n:0,h:0,p:0,miss:0});
-  Q('grid').innerHTML=gridHTML(id=>{inMonth++;inM.add(id)});
+  paint(Q('grid'),gridHTML(id=>{inMonth++;inM.add(id)}));
   shown().forEach(j=>{const[a,b]=period(j.cut).map(key),t=tot[j.id];for(const[id,s]of shifts){if(s.job!==j.id||id.slice(0,10)<a||id.slice(0,10)>b)continue;if(!isDone(id,s))wait++;if(!counts(id,s))continue;
     const x=paid(s.from,s.to,brkOf(s)),r=rateOf(s);t.n++;t.h+=x;n++;h+=x;if(r===null){t.miss++;miss++}else t.p+=x*r}
     t.off=Math.min(j.fee||0,t.p);t.p-=t.off;fees+=t.off;sum+=t.p});
   Q('total').textContent=n&&miss===n?'Not set yet':money(sum);
   Q('totalnote').textContent=!n?(wait?'Nothing done yet':inMonth?'No shifts in these salary dates':'No shifts'):miss===n?`${hh(h)}. Set your hourly pay in the menu.`:`${hh(h)}, ${n} shift${n>1?'s':''}${wait&&!all?' done':''}`+(miss?`. ${miss} without pay set.`:'');
   Q('all').hidden=!wait&&!Q('grid').querySelector('.nx');Q('all').setAttribute('aria-checked',all);
-  Q('leg').innerHTML=shown().filter(j=>inM.has(j.id)).map(j=>`<span class="c${j.color}">${esc(j.name)}</span>`).join('');
+  put1(Q('leg'),shown().filter(j=>inM.has(j.id)).map(j=>`<span class="c${j.color}">${esc(j.name)}</span>`).join(''));
   const part=here().some(j=>hid.has(j.id));if(n&&part)Q('totalnote').textContent+=' (shown places only)';if(fees)Q('totalnote').textContent+=`\n${money(fees)} tax`;
   JOBS.forEach(j=>{const t=tot[j.id],c=j;
     Q('jn-'+j.id).closest('.pc').hidden=hid.has(j.id)||!(t.n||inM.has(j.id));
@@ -282,7 +290,7 @@ function render(){sync();
   $('month').textContent=mName();fill($('page'));
   if(foc)$('grid').querySelector(`[data-date="${foc}"]`)?.focus({preventScroll:true});
 
-  const hr=here(),part=hr.some(j=>hid.has(j.id));$('vis').disabled=!ready||!hr.length;$('vis').setAttribute('aria-pressed',part);$('vis').innerHTML=eye(!part);
+  const hr=here(),part=hr.some(j=>hid.has(j.id));$('vis').disabled=!ready||!hr.length;$('vis').setAttribute('aria-pressed',part);put1($('vis'),eye(!part));
   JOBS.forEach(j=>{const c=job(j.id);
     for(const k of['from','to','rate','cut','fee']){const e=$(`j-${j.id}-${k}`);e.disabled=!ready;if(e!==document.activeElement)e.value=c[k]??''}
     const q='j-'+j.id;for(const k of['bk','bf','bt'])$(`${q}-${k}`).disabled=!ready;
