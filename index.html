@@ -120,7 +120,7 @@ body.picking main{padding-bottom:300px}
 .job>div{padding:14px 16px 16px}
 .f3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 @media(max-width:1000px){.f3{grid-template-columns:repeat(2,minmax(0,1fr))}.f3 label:last-child{grid-column:1/-1}}
-.sum>div:first-child{flex:1}.sum .num{flex:none}.sum{display:flex;gap:8px 14px;align-items:center;justify-content:space-between;margin-top:28px;border-top:3px solid var(--ink);padding:16px 0 0}.sum p{color:var(--soft);white-space:pre-line}.jt>span>span{white-space:pre-line}
+.sum>div:first-child{flex:1}.sum .num{flex:none}.sum{display:flex;gap:8px 14px;align-items:center;justify-content:space-between;margin-top:28px;border-top:3px solid var(--ink);padding:16px 0 0}.sum p{color:var(--soft);white-space:pre-line;min-height:3em}.jt>span>span{white-space:pre-line}
 .sum .num{font-size:clamp(34px,6vw,48px);color:var(--sun);margin-left:auto}
 .bk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px;font-weight:500;color:var(--ink);cursor:pointer}.bk input{width:22px;height:22px;accent-color:var(--red);flex:none}
 .bx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.job .bk{margin-top:8px}.job .err{margin-top:8px;font-size:14px}
@@ -275,7 +275,7 @@ function fill(root){const Q=id=>root.querySelector('#'+id);
     const x=paid(s.from,s.to,brkOf(s)),r=rateOf(s);t.n++;t.h+=x;n++;h+=x;if(r===null){t.miss++;miss++}else t.p+=x*r}
     t.off=Math.min(j.fee||0,t.p);t.p-=t.off;fees+=t.off;sum+=t.p});
   Q('total').textContent=n&&miss===n?'Not set yet':money(sum);
-  Q('totalnote').textContent=!n?(wait?'Nothing done yet':inMonth?'No shifts in these salary dates':'No shifts'):miss===n?`${hh(h)}. Set your hourly pay in the menu.`:`${hh(h)}, ${n} shift${n>1?'s':''}${wait&&!all?' done':''}`+(miss?`. ${miss} without pay set.`:'');
+  Q('totalnote').textContent=!n?(wait?'Nothing done yet':inMonth?'No shifts in these salary dates':'No shifts'):miss===n?`${hh(h)}. Set your hourly pay in the menu.`:`${hh(h)}\n${n} shift${n>1?'s':''}${wait&&!all?' done':''}`+(miss?`. ${miss} without pay set.`:'');
   Q('all').hidden=!wait&&!Q('grid').querySelector('.nx');Q('all').setAttribute('aria-checked',all);
   put1(Q('leg'),shown().filter(j=>inM.has(j.id)).map(j=>`<span class="c${j.color}">${esc(j.name)}</span>`).join(''));
   const part=here().some(j=>hid.has(j.id));if(n&&part)Q('totalnote').textContent+=' (shown places only)';if(fees)Q('totalnote').textContent+=`\n${money(fees)} tax`;
