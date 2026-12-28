@@ -248,10 +248,10 @@ $('dj').innerHTML=JOBS.map(j=>`<div class="dj c${j.color}"><label class="on"><in
 
 /* places with a shift in the shown month, or in its salary dates; hidden ones count too */
 const here=()=>JOBS.filter(j=>{const[a,b]=period(j.cut).map(key);for(const[id,s]of shifts)if(s.job===j.id){const d=id.slice(0,10);if(d.slice(0,7)===ym||d>=a&&d<=b)return true}return false});
-/* a shift counts once its finish time has passed (next morning for night shifts), or always when "Count all shifts" is on */
-let all=false;
+/* a shift counts once its finish time has passed (next morning for night shifts), or always when "Count all shifts" is on for the month shown */
+let allIn=new Set();const allOn=()=>allIn.has(ym);
 const isDone=(id,s)=>{const[y,m,d]=id.slice(0,10).split('-').map(Number);return Date.now()>=+new Date(y,m-1,d+(s.to<=s.from?1:0),+s.to.slice(0,2),+s.to.slice(3))};
-const counts=(id,s)=>all||isDone(id,s);
+const counts=(id,s)=>allOn()||isDone(id,s);
 function gridHTML(seen){const days=monthDays(),today=key(new Date());
   const cells=days.map(d=>{const k=key(d);let pay=0,has=0,later=0;
     const ch=shown().map(j=>{const id=k+'_'+j.id,s=shifts.get(id);if(!s)return'';const on=counts(id,s);
@@ -277,8 +277,8 @@ function fill(root){const Q=id=>root.querySelector('#'+id);
     const x=paid(s.from,s.to,brkOf(s)),r=rateOf(s);t.n++;t.h+=x;n++;h+=x;if(r===null){t.miss++;miss++}else t.p+=x*r}
     t.off=Math.min(j.fee||0,t.p);t.p-=t.off;fees+=t.off;sum+=t.p});
   Q('total').textContent=n&&miss===n?'Not set yet':money(sum);
-  Q('totalnote').textContent=!n?(wait?'Nothing done yet':inMonth?'No shifts in these salary dates':'No shifts'):miss===n?`${hh(h)}. Set your hourly pay in the menu.`:`${hh(h)}\n${n} shift${n>1?'s':''}${wait&&!all?' done':''}`+(miss?`. ${miss} without pay set.`:'');
-  Q('all').hidden=!wait&&!Q('grid').querySelector('.nx');Q('all').setAttribute('aria-checked',all);
+  Q('totalnote').textContent=!n?(wait?'Nothing done yet':inMonth?'No shifts in these salary dates':'No shifts'):miss===n?`${hh(h)}. Set your hourly pay in the menu.`:`${hh(h)}\n${n} shift${n>1?'s':''}${wait&&!allOn()?' done':''}`+(miss?`. ${miss} without pay set.`:'');
+  Q('all').hidden=!wait&&!Q('grid').querySelector('.nx');Q('all').setAttribute('aria-checked',allOn());
   put1(Q('leg'),shown().filter(j=>inM.has(j.id)).map(j=>`<span class="c${j.color}">${esc(j.name)}</span>`).join(''));
   const part=here().some(j=>hid.has(j.id));if(n&&part)Q('totalnote').textContent+=' (shown places only)';if(fees)Q('totalnote').textContent+=`\n${money(fees)} tax`;
   JOBS.forEach(j=>{const t=tot[j.id],c=j;
@@ -493,12 +493,12 @@ $('bk').onclick=async()=>{const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'
   const f=new File(['\ufeff'+rows.map(x=>x.map(q).join(',')).join('\r\n')],`work-calendar-${key(new Date())}.csv`,{type:'text/csv'});
   if(/iP(hone|ad|od)/.test(navigator.userAgent)&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch{}return}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
-ym=key(new Date()).slice(0,7);{const v=get(HK);if(Array.isArray(v))hid=new Set(v);all=get(ALL)===true}render();
+ym=key(new Date()).slice(0,7);{const v=get(HK);if(Array.isArray(v))hid=new Set(v);const o=get(ALL);allIn=new Set(Array.isArray(o)?o:o===true?[ym]:[])}render();
 if(me?.rt)open();
 /* pick up changes made on another device */
 const again=()=>{if(me&&!document.hidden&&!busy)load()};
 addEventListener('online',again);document.addEventListener('visibilitychange',again);addEventListener('focus',again);setInterval(again,60000);
-$('track').addEventListener('click',e=>{if(e.target.closest('#all')){all=!all;put(ALL,all);render()}});
+$('track').addEventListener('click',e=>{if(e.target.closest('#all')){allOn()?allIn.delete(ym):allIn.add(ym);put(ALL,[...allIn]);render()}});
 /* add each shift the moment it finishes, and move the red mark at midnight */
 let stamp='';const tick=()=>{const s=key(new Date())+[...shifts].filter(([id,s])=>isDone(id,s)).length;if(s!==stamp){stamp=s;if(!document.body.classList.contains('out'))render()}};
 setInterval(tick,10000);document.addEventListener('visibilitychange',tick);
