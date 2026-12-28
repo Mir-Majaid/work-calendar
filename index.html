@@ -92,6 +92,8 @@ body.picking main{padding-bottom:300px}
 @media(max-width:640px){.day{padding:4px 2px}.day .num{padding-left:3px}.chip{padding:3px 2px;text-align:center;font-size:13px}.chip b,.chip i,.pay i{display:none}.pay{text-align:center}}
 .pay i{font-style:normal}
 .chip i{font-style:normal}
+.chip.nx{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--c)}
+#all{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin-bottom:16px;border:0;padding:0;background:none;font-size:17px;text-align:left}#all i{flex:none;width:52px;height:32px;border-radius:16px;background:var(--line);position:relative;transition:background .15s}#all i::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:translate .15s}#all[aria-checked=true] i{background:var(--red)}#all[aria-checked=true] i::after{translate:20px 0}
 #track{position:relative}#view{margin-inline:calc(-1*var(--g))}#page,#peek{padding-inline:var(--g)}#jobsec{margin-top:28px}#view.mv{overflow:hidden}#view.mv #track{will-change:transform}#peek{position:absolute;top:0;width:100%}
 #leg{display:none}@media(max-width:640px){#leg{display:flex;flex-wrap:wrap;gap:4px 16px;padding-top:10px;font-size:15px;font-weight:500}#leg span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:7px}}
 </style>
@@ -103,6 +105,7 @@ body.picking main{padding-bottom:300px}
   <div id="view"><div id="track"><div id="page"><div class="grid" id="grid"></div>
   <div id="leg"></div>
   <section id="jobsec" aria-label="Pay">
+<button id="all" role="switch" aria-checked="false" hidden><span>Count all shifts</span><i></i></button>
 <div class="jobs" id="sums"></div>
 <div class="sum"><div><h2 id="tl">Total pay</h2><p id="totalnote">&nbsp;</p></div><div class="num" id="total">NT$0</div></div></section></div></div></div>
 </section>
@@ -243,24 +246,29 @@ $('dj').innerHTML=JOBS.map(j=>`<div class="dj c${j.color}"><label class="on"><in
 
 /* places with a shift in the shown month, or in its salary dates; hidden ones count too */
 const here=()=>JOBS.filter(j=>{const[a,b]=period(j.cut).map(key);for(const[id,s]of shifts)if(s.job===j.id){const d=id.slice(0,10);if(d.slice(0,7)===ym||d>=a&&d<=b)return true}return false});
+/* a shift counts once its finish time has passed (next morning for night shifts), or always when "Count all shifts" is on */
+let all=false;
+const isDone=(id,s)=>{const[y,m,d]=id.slice(0,10).split('-').map(Number);return Date.now()>=+new Date(y,m-1,d+(s.to<=s.from?1:0),+s.to.slice(0,2),+s.to.slice(3))};
+const counts=(id,s)=>all||isDone(id,s);
 function gridHTML(seen){const days=monthDays(),today=key(new Date());
   const cells=days.map(d=>{const k=key(d);let pay=0,has=0;
-    const ch=shown().map(j=>{const s=shifts.get(k+'_'+j.id);if(!s)return'';
-      const x=paid(s.from,s.to,brkOf(s)),r=rateOf(s);seen?.(j.id);if(r!==null){pay+=x*r;has=1}
-      return`<span class="chip c${j.color}"><b>${esc(j.short)}</b>${range(s)}</span>`}).join('');
+    const ch=shown().map(j=>{const id=k+'_'+j.id,s=shifts.get(id);if(!s)return'';const on=counts(id,s);
+      const x=paid(s.from,s.to,brkOf(s)),r=rateOf(s);seen?.(j.id);if(on&&r!==null){pay+=x*r;has=1}
+      return`<span class="chip c${j.color}${isDone(id,s)?'':' nx'}"><b>${esc(j.short)}</b>${range(s)}</span>`}).join('');
     return`<button class="day${d.getDay()?'':' s'}${k===today?' today':''}" data-date="${k}" ${picking?`aria-pressed="${sel.has(k)}"`:''} aria-label="${d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}, ${picking?(ch?'has shifts':'no shifts'):ch?'edit shifts':'add a shift'}" ${ready?'':'disabled'}><span class="num">${d.getDate()}</span>${ch}${has?`<span class="pay"><i>NT$</i>${money(pay).slice(3)}</span>`:''}</button>`});
   const off='<div class="day off"></div>',lead=days[0].getDay(),tail=(7-(lead+days.length)%7)%7;
   return off.repeat(lead)+cells.join('')+off.repeat(tail);}
 
 /* everything that belongs to one month, for the shown page or the one sliding in */
 function fill(root){const Q=id=>root.querySelector('#'+id);
-  const tot={};let sum=0,h=0,n=0,miss=0,inMonth=0,fees=0;const inM=new Set();JOBS.forEach(j=>tot[j.id]={n:0,h:0,p:0,miss:0});
+  const tot={};let sum=0,h=0,n=0,miss=0,inMonth=0,fees=0,wait=0;const inM=new Set();JOBS.forEach(j=>tot[j.id]={n:0,h:0,p:0,miss:0});
   Q('grid').innerHTML=gridHTML(id=>{inMonth++;inM.add(id)});
-  shown().forEach(j=>{const[a,b]=period(j.cut).map(key),t=tot[j.id];for(const[id,s]of shifts){if(s.job!==j.id||id.slice(0,10)<a||id.slice(0,10)>b)continue;
+  shown().forEach(j=>{const[a,b]=period(j.cut).map(key),t=tot[j.id];for(const[id,s]of shifts){if(s.job!==j.id||id.slice(0,10)<a||id.slice(0,10)>b)continue;if(!isDone(id,s))wait++;if(!counts(id,s))continue;
     const x=paid(s.from,s.to,brkOf(s)),r=rateOf(s);t.n++;t.h+=x;n++;h+=x;if(r===null){t.miss++;miss++}else t.p+=x*r}
     t.off=Math.min(j.fee||0,t.p);t.p-=t.off;fees+=t.off;sum+=t.p});
   Q('total').textContent=n&&miss===n?'Not set yet':money(sum);
-  Q('totalnote').textContent=!n?(inMonth?'No shifts in these salary dates':'No shifts'):miss===n?`${hh(h)}. Set your hourly pay in the menu.`:`${hh(h)}, ${n} shift${n>1?'s':''}`+(miss?`. ${miss} without pay set.`:'');
+  Q('totalnote').textContent=!n?(wait?'Nothing done yet':inMonth?'No shifts in these salary dates':'No shifts'):miss===n?`${hh(h)}. Set your hourly pay in the menu.`:`${hh(h)}, ${n} shift${n>1?'s':''}${wait&&!all?' done':''}`+(miss?`. ${miss} without pay set.`:'');
+  Q('all').hidden=!wait&&!Q('grid').querySelector('.nx');Q('all').setAttribute('aria-checked',all);
   Q('leg').innerHTML=shown().filter(j=>inM.has(j.id)).map(j=>`<span class="c${j.color}">${esc(j.name)}</span>`).join('');
   const part=here().some(j=>hid.has(j.id));if(n&&part)Q('totalnote').textContent+=' (shown places only)';if(fees)Q('totalnote').textContent+=`\n${money(fees)} tax`;
   JOBS.forEach(j=>{const t=tot[j.id],c=j;
@@ -437,7 +445,7 @@ addEventListener('touchend',drop,{passive:true});addEventListener('touchcancel',
 addEventListener('click',e=>{if(Date.now()-swiped<350){e.stopPropagation();e.preventDefault()}},true);
 
 /* ---- account and data: Supabase tables calendar_places and calendar_shifts, readable only by the owner's login ---- */
-const SB='https://nslbjomuacdllcgoaket.supabase.co',PK='sb_publishable_LMRsJ8HHhfp5801Nf3ClUQ_dCoC5CGw',AK='workcal-login',CK='workcal-copy',HK='workcal-hidden';
+const SB='https://nslbjomuacdllcgoaket.supabase.co',PK='sb_publishable_LMRsJ8HHhfp5801Nf3ClUQ_dCoC5CGw',AK='workcal-login',CK='workcal-copy',HK='workcal-hidden',ALL='workcal-all';
 const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},put=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let me=get(AK),fresh=null,line=Promise.resolve(),changes=0,loading=null,cacheShown=false;
 const call=(path,body,at)=>fetch(SB+path,{method:'POST',headers:{apikey:PK,'Content-Type':'application/json',...(at?{Authorization:'Bearer '+at}:{})},body:JSON.stringify(body),signal:AbortSignal.timeout?.(20000)});
@@ -470,16 +478,20 @@ $('lf').addEventListener('submit',async e=>{e.preventDefault();const em=$('l-em'
   catch{bad('No internet. Check your connection and try again.')}finally{$('lb').disabled=false;$('lb').textContent='Log in'}});
 $('lo').onclick=()=>{const at=me?.at;showLogin('bye');if(at)call('/auth/v1/logout?scope=local',{},at).catch(()=>{})};
 /* backup: every shift in every month, opens in Excel or Google Sheets */
-$('bk').onclick=async()=>{const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v},rows=[['Date','Place','From','To','Break from','Break to','NT$ per hour','Paid hours','Pay (NT$)']];
-  [...shifts].sort((a,b)=>a[0]<b[0]?-1:1).forEach(([,s])=>{const j=job(s.job);if(!j)return;const b=brkOf(s),r=rateOf(s),x=paid(s.from,s.to,b);rows.push([s.date,j.name,s.from,s.to,b?.from,b?.to,r,+x.toFixed(2),r===null?'':Math.round(x*r)])});
+$('bk').onclick=async()=>{const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v},rows=[['Date','Place','From','To','Break from','Break to','NT$ per hour','Paid hours','Pay (NT$)','Done']];
+  [...shifts].sort((a,b)=>a[0]<b[0]?-1:1).forEach(([id,s])=>{const j=job(s.job);if(!j)return;const b=brkOf(s),r=rateOf(s),x=paid(s.from,s.to,b);rows.push([s.date,j.name,s.from,s.to,b?.from,b?.to,r,+x.toFixed(2),r===null?'':Math.round(x*r),isDone(id,s)?'yes':'no'])});
   const f=new File(['\ufeff'+rows.map(x=>x.map(q).join(',')).join('\r\n')],`work-calendar-${key(new Date())}.csv`,{type:'text/csv'});
   if(/iP(hone|ad|od)/.test(navigator.userAgent)&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch{}return}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
-ym=key(new Date()).slice(0,7);{const v=get(HK);if(Array.isArray(v))hid=new Set(v)}render();
+ym=key(new Date()).slice(0,7);{const v=get(HK);if(Array.isArray(v))hid=new Set(v);all=get(ALL)===true}render();
 if(me?.rt)open();
 /* pick up changes made on another device */
 const again=()=>{if(me&&!document.hidden&&!busy)load()};
 addEventListener('online',again);document.addEventListener('visibilitychange',again);addEventListener('focus',again);setInterval(again,60000);
+$('track').addEventListener('click',e=>{if(e.target.closest('#all')){all=!all;put(ALL,all);render()}});
+/* add each shift the moment it finishes, and move the red mark at midnight */
+let stamp='';const tick=()=>{const s=key(new Date())+[...shifts].filter(([id,s])=>isDone(id,s)).length;if(s!==stamp){stamp=s;if(!document.body.classList.contains('out'))render()}};
+setInterval(tick,10000);document.addEventListener('visibilitychange',tick);
 addEventListener('storage',e=>{if(e.key===AK){const s=get(AK);if(!s&&me)showLogin('bye');else if(s){me=s;if(document.body.classList.contains('out'))open()}}});
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
