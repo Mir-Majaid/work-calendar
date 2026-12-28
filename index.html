@@ -90,7 +90,7 @@ body.picking main{padding-bottom:300px}
 .day.today .num{background:var(--red);color:#fff;border-radius:6px;padding:2px 6px;align-self:flex-start}
 .chip{background:var(--c);color:var(--t);border-radius:5px;padding:2px 5px;font-size:14px;line-height:1.25;font-weight:600}
 .chip b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pay{margin-top:auto;font-size:13px;color:var(--soft);transition:opacity .2s}.pay.wt{opacity:0}
+.pay{margin-top:auto;font-size:13px;color:var(--soft);transition:opacity .2s}.pay.wt{opacity:0}.nt *,.nt *::before,.nt *::after{transition:none!important}
 @media(max-width:640px){.day{padding:4px 2px}.day .num{padding-left:3px}.chip{padding:3px 2px;text-align:center;font-size:13px}.chip b,.chip i,.pay i{display:none}.pay{text-align:center}}
 .pay i{font-style:normal}
 .chip i{font-style:normal}
@@ -289,7 +289,7 @@ function fill(root){const Q=id=>root.querySelector('#'+id);
 
 function render(){sync();
   const days=monthDays(),foc=document.activeElement?.dataset?.date;
-  $('month').textContent=mName();fill($('page'));
+  $('month').textContent=mName();{const p=$('page'),other=p._m!==ym;p._m=ym;p.classList.toggle('nt',other);fill(p);if(other){p.offsetWidth;getComputedStyle(p.querySelector('#all i'),'::after').translate;p.classList.remove('nt')}}
   if(foc)$('grid').querySelector(`[data-date="${foc}"]`)?.focus({preventScroll:true});
 
   const hr=here(),part=hr.some(j=>hid.has(j.id));$('vis').disabled=!ready||!hr.length;$('vis').setAttribute('aria-pressed',part);put1($('vis'),eye(!part));
