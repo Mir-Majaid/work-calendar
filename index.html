@@ -75,6 +75,7 @@ main{display:grid;gap:28px;padding-bottom:calc(72px + env(safe-area-inset-bottom
 #hint{background:var(--pane);border-radius:8px;padding:10px 14px;margin:6px 0 8px;font-weight:500}
 .vr{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 14px;border-radius:10px;font-size:18px;font-weight:600;border:1px solid var(--line);color:var(--ink);cursor:pointer}.vr input{width:22px;height:22px;accent-color:var(--red);flex:none}.vr:has(:checked){background:var(--c);color:var(--t)}
 #vl{display:grid;gap:10px}.eye{width:26px;height:26px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}#vis{width:52px;padding:0;display:grid;place-items:center}
+.vw{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:8px}.vm{display:grid;place-items:center;border-radius:10px;border:1px solid var(--line);font-size:16px;font-weight:600;color:var(--soft);cursor:pointer;position:relative;text-decoration:line-through;text-decoration-thickness:2px}.vm input{position:absolute;opacity:0;pointer-events:none}.vm:has(:checked){background:var(--c);color:var(--t);text-decoration:none}.vm:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}.vw:has(.vr input:not(:checked)) .vm{opacity:.4}
 .vr{justify-content:space-between}.vr input{position:absolute;opacity:0;pointer-events:none}.vr:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}.vr .e0,.vr:has(:checked) .e1{display:block}.vr .e1,.vr:has(:checked) .e0{display:none}.vr:not(:has(:checked)){color:var(--soft)}
 #vis[aria-pressed=true],#sel[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .day[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--ink);background:var(--pane)}
@@ -94,7 +95,7 @@ body.picking main{padding-bottom:300px}
 @media(max-width:640px){.day{padding:4px 2px}.day .num{padding-left:3px}.chip{padding:3px 2px;text-align:center;font-size:13px}.chip b,.chip i,.pay i{display:none}.pay{text-align:center}}
 .pay i{font-style:normal}
 .chip i{font-style:normal}
-.chip.nx{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--c)}
+.chip.nx{background:color-mix(in srgb,var(--c) 34%,var(--bg));color:var(--ink);font-weight:700;box-shadow:inset 0 0 0 2px var(--c)}
 #all{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin-bottom:16px;border:0;padding:0;background:none;font-size:17px;text-align:left}#all i{flex:none;width:52px;height:32px;border-radius:16px;background:var(--line);position:relative;transition:background .15s}#all i::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:translate .15s}#all[aria-checked=true] i{background:var(--red)}#all[aria-checked=true] i::after{translate:20px 0}
 #track{position:relative}#view{margin-inline:calc(-1*var(--g))}#page,#peek{padding-inline:var(--g)}#jobsec{margin-top:28px}#view.mv{overflow:hidden}#view.mv #track{will-change:transform}#peek{position:absolute;top:0;width:100%}
 #leg{display:none}@media(max-width:640px){#leg{display:flex;flex-wrap:wrap;gap:4px 16px;padding-top:10px;font-size:15px;font-weight:500}#leg span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:7px}}
@@ -214,7 +215,7 @@ const EYE='<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"
 const money=n=>'NT$'+Math.round(n).toLocaleString('en-US'),hh=n=>+n.toFixed(2)+(n===1?' hour':' hours');
 const t12=t=>{const h=+t.slice(0,2),m=t.slice(3);return(h%12||12)+(m==='00'?'':':'+m)},ap=t=>+t.slice(0,2)<12?'am':'pm';
 const range=s=>t12(s.from)+(ap(s.from)!==ap(s.to)?'<i> '+ap(s.from)+'</i>':'')+'–'+t12(s.to)+'<i> '+ap(s.to)+'</i>';
-let ready=false,shifts=new Map(),conf={},ym='',openDay=null,rep=new Set(),picking=false,pend=new Map(),opened=new Set(),hid=new Set(),sel=new Set(),last=[],timer,busy=false;
+let ready=false,shifts=new Map(),conf={},ym='',openDay=null,rep=new Set(),picking=false,pend=new Map(),opened=new Set(),hid=new Set(),nom=new Set(),sel=new Set(),last=[],timer,busy=false;
 
 /* places = the two starting ones plus saved ones; a deleted starting place is kept as {deleted:true} */
 function places(){const all=BASE.map(b=>[b.id,b]);for(const id in conf)if(!BASE.some(b=>b.id===id)&&/^[a-z0-9]+$/.test(id)&&typeof conf[id].name==='string')all.push([id,{name:'',from:'09:00',to:'17:00',color:2,order:2}]);
@@ -255,7 +256,7 @@ const counts=(id,s)=>allOn()||isDone(id,s);
 function gridHTML(seen){const days=monthDays(),today=key(new Date());
   const cells=days.map(d=>{const k=key(d);let pay=0,has=0,later=0;
     const ch=shown().map(j=>{const id=k+'_'+j.id,s=shifts.get(id);if(!s)return'';const on=counts(id,s);
-      const x=paid(s.from,s.to,brkOf(s)),r=rateOf(s);seen?.(j.id);if(r!==null){if(on){pay+=x*r;has=1}else later+=x*r}
+      const x=paid(s.from,s.to,brkOf(s)),r=rateOf(s);seen?.(j.id);if(r!==null&&!nom.has(j.id)){if(on){pay+=x*r;has=1}else later+=x*r}
       return`<span class="chip c${j.color}${isDone(id,s)?'':' nx'}"><b>${esc(j.short)}</b>${range(s)}</span>`}).join('');
     return`<button class="day${d.getDay()?'':' s'}${k===today?' today':''}" data-date="${k}" ${picking?`aria-pressed="${sel.has(k)}"`:''} aria-label="${d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}, ${picking?(ch?'has shifts':'no shifts'):ch?'edit shifts':'add a shift'}" ${ready?'':'disabled'}><span class="num">${d.getDate()}</span>${ch}${has||later?`<span class="pay${has?'':' wt'}"${has?'':' aria-hidden="true"'}><i>NT$</i>${money(has?pay:later).slice(3)}</span>`:''}</button>`});
   const off='<div class="day off"></div>',lead=days[0].getDay(),tail=(7-(lead+days.length)%7)%7;
@@ -271,28 +272,28 @@ function paint(grid,html){const t=document.createElement('template');t.innerHTML
 const put1=(el,html)=>{if(el._h!==html){el._h=html;el.innerHTML=html}};
 /* everything that belongs to one month, for the shown page or the one sliding in */
 function fill(root){const Q=id=>root.querySelector('#'+id);
-  const tot={};let sum=0,h=0,n=0,miss=0,inMonth=0,fees=0,wait=0;const inM=new Set();JOBS.forEach(j=>tot[j.id]={n:0,h:0,p:0,miss:0});
+  const tot={};let sum=0,h=0,n=0,miss=0,inMonth=0,fees=0,wait=0,secret=0;const inM=new Set();JOBS.forEach(j=>tot[j.id]={n:0,h:0,p:0,miss:0});
   paint(Q('grid'),gridHTML(id=>{inMonth++;inM.add(id)}));
   shown().forEach(j=>{const[a,b]=period(j.cut).map(key),t=tot[j.id];for(const[id,s]of shifts){if(s.job!==j.id||id.slice(0,10)<a||id.slice(0,10)>b)continue;if(!isDone(id,s))wait++;if(!counts(id,s))continue;
-    const x=paid(s.from,s.to,brkOf(s)),r=rateOf(s);t.n++;t.h+=x;n++;h+=x;if(r===null){t.miss++;miss++}else t.p+=x*r}
+    const x=paid(s.from,s.to,brkOf(s)),r=rateOf(s);t.n++;t.h+=x;n++;h+=x;if(nom.has(j.id))secret++;else if(r===null){t.miss++;miss++}else t.p+=x*r}
     t.off=Math.min(j.fee||0,t.p);t.p-=t.off;fees+=t.off;sum+=t.p});
-  Q('total').textContent=n&&miss===n?'Not set yet':money(sum);
+  Q('total').textContent=n&&secret===n?'Hidden':n&&miss===n?'Not set yet':money(sum);
   Q('totalnote').textContent=!n?(wait?'Nothing done yet':inMonth?'No shifts in these salary dates':'No shifts'):miss===n?`${hh(h)}. Set your hourly pay in the menu.`:`${hh(h)}\n${n} shift${n>1?'s':''}${wait&&!allOn()?' done':''}`+(miss?`. ${miss} without pay set.`:'');
   Q('all').hidden=!wait&&!Q('grid').querySelector('.nx');Q('all').setAttribute('aria-checked',allOn());
   put1(Q('leg'),shown().filter(j=>inM.has(j.id)).map(j=>`<span class="c${j.color}">${esc(j.name)}</span>`).join(''));
-  const part=here().some(j=>hid.has(j.id));if(n&&part)Q('totalnote').textContent+=' (shown places only)';if(fees)Q('totalnote').textContent+=`\n${money(fees)} tax`;
+  const part=here().some(j=>hid.has(j.id));if(n&&part)Q('totalnote').textContent+=' (shown places only)';if(secret&&secret<n)Q('totalnote').textContent+='\nSome pay is hidden';if(fees)Q('totalnote').textContent+=`\n${money(fees)} tax`;
   JOBS.forEach(j=>{const t=tot[j.id],c=j;
     Q('jn-'+j.id).closest('.pc').hidden=hid.has(j.id)||!(t.n||inM.has(j.id));
     const pd=period(c.cut);Q('jd-'+j.id).textContent=c.cut?dm(pd[0])+' to '+dm(pd[1]):'';Q('jd-'+j.id).hidden=!c.cut;
     Q('jn-'+j.id).textContent=`${t.n} shift${t.n===1?'':'s'}, ${hh(t.h)}`+(t.off?`\n${money(t.off)} tax`:'');
-    Q('jp-'+j.id).textContent=t.n&&t.miss===t.n?'Set pay':money(t.p);})}
+    Q('jp-'+j.id).textContent=nom.has(j.id)?'':t.n&&t.miss===t.n?'Set pay':money(t.p);})}
 
 function render(){sync();
   const days=monthDays(),foc=document.activeElement?.dataset?.date;
   $('month').textContent=mName();{const p=$('page'),other=p._m!==ym;p._m=ym;p.classList.toggle('nt',other);fill(p);if(other){p.offsetWidth;getComputedStyle(p.querySelector('#all i'),'::after').translate;p.classList.remove('nt')}}
   if(foc)$('grid').querySelector(`[data-date="${foc}"]`)?.focus({preventScroll:true});
 
-  const hr=here(),part=hr.some(j=>hid.has(j.id));$('vis').disabled=!ready||!hr.length;$('vis').setAttribute('aria-pressed',part);put1($('vis'),eye(!part));
+  const hr=here(),part=hr.some(j=>hid.has(j.id));$('vis').disabled=!ready||!hr.length;$('vis').setAttribute('aria-pressed',part||hr.some(j=>nom.has(j.id)));put1($('vis'),eye(!part));
   JOBS.forEach(j=>{const c=job(j.id);
     for(const k of['from','to','rate','cut','fee']){const e=$(`j-${j.id}-${k}`);e.disabled=!ready;if(e!==document.activeElement)e.value=c[k]??''}
     const q='j-'+j.id;for(const k of['bk','bf','bt'])$(`${q}-${k}`).disabled=!ready;
@@ -421,8 +422,8 @@ $('jobs').addEventListener('change',async e=>{const{j,k}=e.target.dataset;if(!k|
 $('menu').onclick=()=>{opened.clear();render();$('mn').showModal()};$('mb').onclick=()=>{opened.clear();render();$('mn').scrollTop=0};$('mc').onclick=()=>$('mn').close();
 $('mn').addEventListener('close',()=>{document.body.append($('toast'));$('ms').textContent=''});
 $('mn').addEventListener('click',e=>{if(e.target===$('mn'))$('mn').close()});
-$('vis').onclick=()=>{$('vl').innerHTML=here().map(j=>`<label class="vr c${j.color}"><input type="checkbox" id="v-${j.id}" data-v="${j.id}" ${hid.has(j.id)?'':'checked'}>${esc(j.name)}${eye(0,'e0')}${eye(1,'e1')}</label>`).join('');$('vd').showModal()};
-$('vl').addEventListener('change',e=>{const v=e.target.dataset.v;e.target.checked?hid.delete(v):hid.add(v);try{localStorage.setItem(HK,JSON.stringify([...hid]))}catch{}render()});
+$('vis').onclick=()=>{$('vl').innerHTML=here().map(j=>`<div class="vw"><label class="vr c${j.color}"><input type="checkbox" id="v-${j.id}" data-v="${j.id}" ${hid.has(j.id)?'':'checked'}>${esc(j.name)}${eye(0,'e0')}${eye(1,'e1')}</label><label class="vm c${j.color}"><input type="checkbox" data-m="${j.id}" id="m-${j.id}" aria-label="Show pay for ${esc(j.name)}" ${nom.has(j.id)?'':'checked'}>NT$</label></div>`).join('');$('vd').showModal()};
+$('vl').addEventListener('change',e=>{const m=e.target.dataset.m;if(m){e.target.checked?nom.delete(m):nom.add(m);put(NM,[...nom]);return render()}const v=e.target.dataset.v;e.target.checked?hid.delete(v):hid.add(v);try{localStorage.setItem(HK,JSON.stringify([...hid]))}catch{}render()});
 $('vf').addEventListener('submit',e=>{e.preventDefault();$('vd').close()});
 $('vd').addEventListener('click',e=>{if(e.target===$('vd'))$('vd').close()});
 const move=n=>{const[y,m]=ym.split('-').map(Number);ym=key(new Date(y,m-1+n,1)).slice(0,7);sel.clear();render()};
@@ -455,7 +456,7 @@ addEventListener('touchend',drop,{passive:true});addEventListener('touchcancel',
 addEventListener('click',e=>{if(Date.now()-swiped<350){e.stopPropagation();e.preventDefault()}},true);
 
 /* ---- account and data: Supabase tables calendar_places and calendar_shifts, readable only by the owner's login ---- */
-const SB='https://nslbjomuacdllcgoaket.supabase.co',PK='sb_publishable_LMRsJ8HHhfp5801Nf3ClUQ_dCoC5CGw',AK='workcal-login',CK='workcal-copy',HK='workcal-hidden',ALL='workcal-all';
+const SB='https://nslbjomuacdllcgoaket.supabase.co',PK='sb_publishable_LMRsJ8HHhfp5801Nf3ClUQ_dCoC5CGw',AK='workcal-login',CK='workcal-copy',HK='workcal-hidden',ALL='workcal-all',NM='workcal-nopay';
 const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},put=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let me=get(AK),fresh=null,line=Promise.resolve(),changes=0,loading=null,cacheShown=false;
 const call=(path,body,at)=>fetch(SB+path,{method:'POST',headers:{apikey:PK,'Content-Type':'application/json',...(at?{Authorization:'Bearer '+at}:{})},body:JSON.stringify(body),signal:AbortSignal.timeout?.(20000)});
@@ -493,7 +494,7 @@ $('bk').onclick=async()=>{const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'
   const f=new File(['\ufeff'+rows.map(x=>x.map(q).join(',')).join('\r\n')],`work-calendar-${key(new Date())}.csv`,{type:'text/csv'});
   if(/iP(hone|ad|od)/.test(navigator.userAgent)&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch{}return}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
-ym=key(new Date()).slice(0,7);{const v=get(HK);if(Array.isArray(v))hid=new Set(v);const o=get(ALL);allIn=new Set(Array.isArray(o)?o:o===true?[ym]:[])}render();
+ym=key(new Date()).slice(0,7);{const v=get(HK);if(Array.isArray(v))hid=new Set(v);const w=get(NM);if(Array.isArray(w))nom=new Set(w);const o=get(ALL);allIn=new Set(Array.isArray(o)?o:o===true?[ym]:[])}render();
 if(me?.rt)open();
 /* pick up changes made on another device */
 const again=()=>{if(me&&!document.hidden&&!busy)load()};
