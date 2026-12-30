@@ -75,6 +75,7 @@ main{display:grid;gap:28px;padding-bottom:calc(72px + env(safe-area-inset-bottom
 #hint{background:var(--pane);border-radius:8px;padding:10px 14px;margin:6px 0 8px;font-weight:500}
 .vr{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 14px;border-radius:10px;font-size:18px;font-weight:600;border:1px solid var(--line);color:var(--ink);cursor:pointer}.vr input{width:22px;height:22px;accent-color:var(--red);flex:none}.vr:has(:checked){background:var(--c);color:var(--t)}
 #vl{display:grid;gap:10px}.eye{width:26px;height:26px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}#vis{width:52px;padding:0;display:grid;place-items:center}
+.sr:not(:focus-visible){position:absolute;width:1px;height:1px;min-height:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%)}.vw .vr{padding-block:8px;line-height:1.25}
 .vw{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:8px}.vm{display:grid;place-items:center;border-radius:10px;border:1px solid var(--line);font-size:16px;font-weight:600;color:var(--soft);cursor:pointer;position:relative;text-decoration:line-through;text-decoration-thickness:2px}.vm input{position:absolute;opacity:0;pointer-events:none}.vm:has(:checked){background:var(--c);color:var(--t);text-decoration:none}.vm:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}.vw:has(.vr input:not(:checked)) .vm{opacity:.4}
 .vr{justify-content:space-between}.vr input{position:absolute;opacity:0;pointer-events:none}.vr:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}.vr .e0,.vr:has(:checked) .e1{display:block}.vr .e1,.vr:has(:checked) .e0{display:none}.vr:not(:has(:checked)){color:var(--soft)}
 #vis[aria-pressed=true],#sel[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -181,7 +182,7 @@ dialog #toast{position:sticky;left:auto;translate:none;bottom:10px;width:auto;ma
 </div></dialog>
 <dialog id="vd" aria-labelledby="vt"><form id="vf">
   <h2 id="vt">Show in calendar</h2><div id="vl"></div>
-  <div class="end"><button class="go">Done</button></div>
+  <button class="sr">Close</button>
 </form></dialog>
 <div id="bar" role="region" aria-label="Selected days" hidden><span id="bn"></span><div class="row" id="bb"></div></div>
 <div id="toast" role="status" hidden><span id="tt"></span><button id="undo">Undo</button></div>
