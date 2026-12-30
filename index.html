@@ -142,8 +142,9 @@ body.picking main{padding-bottom:300px}
 <style>
 dialog{border:0;border-radius:14px;padding:0;width:min(480px,calc(100vw - 24px));max-height:calc(100% - 24px);background:var(--bg);color:var(--ink)}
 dialog{overscroll-behavior:contain}
+dialog h2:focus{outline:none}
 dialog::backdrop{background:#0006}
-body:has(dialog[open]) :is(header,main){filter:blur(7px)}
+body:has(dialog[open]) :is(header,main){filter:blur(16px)}
 dialog form{padding:20px;display:grid;gap:16px}
 .dj{border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .dj .on{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 14px;font-size:18px;font-weight:600;color:var(--ink);cursor:pointer}
@@ -159,7 +160,7 @@ dialog #toast{position:sticky;left:auto;translate:none;bottom:10px;width:auto;ma
 #toast button{background:transparent;color:inherit;border-color:currentColor}
 </style>
 <dialog id="dlg" aria-labelledby="dt"><form id="df" novalidate>
-  <h2 id="dt"></h2><div id="dj" style="display:grid;gap:12px"></div>
+  <h2 tabindex="-1" autofocus id="dt"></h2><div id="dj" style="display:grid;gap:12px"></div>
   <fieldset class="rep" id="rep" hidden><legend>Repeat every</legend><div id="rd"></div><p id="rn"></p></fieldset>
   <p class="err" id="de" role="alert" hidden></p>
   <div class="end"><button type="button" id="cancel">Cancel</button><button class="go" id="ok">Save</button></div>
@@ -173,7 +174,7 @@ dialog #toast{position:sticky;left:auto;translate:none;bottom:10px;width:auto;ma
   <div class="end"><button type="button" id="pc">Cancel</button><button class="go" id="po"></button></div>
 </form></dialog>
 <dialog id="mn" aria-labelledby="mt"><div class="mw">
-  <div class="mh"><button id="mb" aria-label="Back to all places" hidden>‹</button><h2 id="mt">Places</h2></div>
+  <div class="mh"><button id="mb" aria-label="Back to all places" hidden>‹</button><h2 tabindex="-1" autofocus id="mt">Places</h2></div>
   <div id="jobs"></div>
   <button id="newp" disabled>+ Add a place</button>
   <p class="err" id="ms" role="alert"></p>
@@ -181,7 +182,7 @@ dialog #toast{position:sticky;left:auto;translate:none;bottom:10px;width:auto;ma
   <div class="end"><button class="go" id="mc">Done</button></div>
 </div></dialog>
 <dialog id="vd" aria-labelledby="vt"><form id="vf">
-  <h2 id="vt">Show in calendar</h2><div id="vl"></div>
+  <h2 tabindex="-1" autofocus id="vt">Show in calendar</h2><div id="vl"></div>
   <button class="sr">Close</button>
 </form></dialog>
 <div id="bar" role="region" aria-label="Selected days" hidden><span id="bn"></span><div class="row" id="bb"></div></div>
