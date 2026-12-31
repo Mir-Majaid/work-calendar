@@ -70,7 +70,7 @@ main{display:grid;gap:28px;padding-bottom:calc(72px + env(safe-area-inset-bottom
 .dow,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 .dow button{border:0;background:none;border-radius:0;min-height:30px;font-size:14px;padding:4px 0;color:var(--soft)}
 .dow button:disabled{opacity:1}.dow button:enabled{min-height:44px;text-decoration:underline;text-underline-offset:3px}
-.dow button:first-child{color:var(--sun)}
+.dow button:last-child{color:var(--sun)}
 .top{display:flex;gap:12px;align-items:center;justify-content:space-between;padding-block:10px 4px}.tb{display:flex;gap:8px;flex:none}.tb button{padding:0 14px}
 #hint{background:var(--pane);border-radius:8px;padding:10px 14px;margin:6px 0 8px;font-weight:500}
 .vr{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 14px;border-radius:10px;font-size:18px;font-weight:600;border:1px solid var(--line);color:var(--ink);cursor:pointer}.vr input{width:22px;height:22px;accent-color:var(--red);flex:none}.vr:has(:checked){background:var(--c);color:var(--t)}
@@ -193,6 +193,7 @@ const $=i=>document.getElementById(i);
 const BASE=[];
 let JOBS=[],sig='';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const WEEK=[1,2,3,4,5,6,0]; /* Monday first, Sunday at the right end */
 const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],p2=n=>String(n).padStart(2,'0');
 const key=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
 const isT=t=>typeof t==='string'&&/^\d\d:\d\d$/.test(t),num=v=>typeof v==='number'&&isFinite(v)&&v>=0?v:null;
@@ -230,9 +231,9 @@ const monthDays=()=>{const[y,m]=ym.split('-').map(Number);return Array.from({len
 const mName=()=>{const[y,m]=ym.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'})};
 const say=(t,bad)=>{$('save').textContent=t;$('save').classList.toggle('bad',!!bad);$('ms').textContent=bad?t:''};
 
-$('dow').innerHTML=WD.map((d,i)=>`<button data-d="${i}" aria-label="Select every ${d}" disabled>${d}</button>`).join('');
+$('dow').innerHTML=WEEK.map(i=>[WD[i],i]).map(([d,i])=>`<button data-d="${i}" aria-label="Select every ${d}" disabled>${d}</button>`).join('');
 $('pb').innerHTML=brkHTML('p')+cutHTML('p-cut')+feeHTML('p-fee');
-$('rd').innerHTML=WD.map((d,i)=>`<button type="button" class="tog" data-d="${i}">${d}</button>`).join('');
+$('rd').innerHTML=WEEK.map(i=>[WD[i],i]).map(([d,i])=>`<button type="button" class="tog" data-d="${i}">${d}</button>`).join('');
 
 function sync(){const next=places(),s=JSON.stringify(next.map(j=>[j.id,j.name,j.color,hid.has(j.id)]));
   if(s===sig){JOBS=next;return}
@@ -261,7 +262,7 @@ function gridHTML(seen){const days=monthDays(),today=key(new Date());
       const x=paid(s.from,s.to,brkOf(s)),r=rateOf(s);seen?.(j.id);if(r!==null&&!nom.has(j.id)){if(on){pay+=x*r;has=1}else later+=x*r}
       return`<span class="chip c${j.color}${isDone(id,s)?'':' nx'}"><b>${esc(j.short)}</b>${range(s)}</span>`}).join('');
     return`<button class="day${d.getDay()?'':' s'}${k===today?' today':''}" data-date="${k}" ${picking?`aria-pressed="${sel.has(k)}"`:''} aria-label="${d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}, ${picking?(ch?'has shifts':'no shifts'):ch?'edit shifts':'add a shift'}" ${ready?'':'disabled'}><span class="num">${d.getDate()}</span>${ch}${has||later?`<span class="pay${has?'':' wt'}"${has?'':' aria-hidden="true"'}><i>NT$</i>${money(has?pay:later).slice(3)}</span>`:''}</button>`});
-  const off='<div class="day off"></div>',lead=days[0].getDay(),tail=(7-(lead+days.length)%7)%7;
+  const off='<div class="day off"></div>',lead=(days[0].getDay()+6)%7,tail=(7-(lead+days.length)%7)%7;
   return off.repeat(lead)+cells.join('')+off.repeat(tail);}
 
 /* same month: touch only the days that changed, so nothing blinks */
